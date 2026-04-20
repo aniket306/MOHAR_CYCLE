@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Interactive Mohr's Circle</title>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background: #f4f4f9; }
+        canvas { background: white; border: 1px solid #ccc; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-top: 20px; }
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; width: 600px; }
+        .slider-group { display: flex; flex-direction: column; }
+        .results { margin-top: 20px; background: #fff; padding: 15px; border-radius: 8px; width: 600px; border: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+
+    <h2>Interactive Mohr's Circle</h2>
+    
+    <canvas id="mohrCanvas" width="600" height="600"></canvas>
+
+    <div class="controls">
+        <div class="slider-group">
+            <label>Sigma X: <span id="val_sigma_x">50</span></label>
+            <input type="range" id="sigma_x" min="-200" max="200" value="50">
+        </div>
+        <div class="slider-group">
+            <label>Sigma Y: <span id="val_sigma_y">20</span></label>
+            <input type="range" id="sigma_y" min="-200" max="200" value="20">
+        </div>
+        <div class="slider-group" style="grid-column: span 2;">
+            <label>Tau XY: <span id="val_tau_xy">30</span></label>
+            <input type="range" id="tau_xy" min="-200" max="200" value="30">
+        </div>
+    </div>
+
+    <div class="results" id="results">
+        </div>
+
+<script>
+    const canvas = document.getElementById('mohrCanvas');
+    const ctx = canvas.getContext('2d');
+    const inputs = ['sigma_x', 'sigma_y', 'tau_xy'];
+    
+    // Scaling and Offset constants
+    const centerX = 300;
+    const centerY = 300;
+    const scale = 1.2;
+
+    function draw() {
+        const sx = parseFloat(document.getElementById('sigma_x').value);
+        const sy = parseFloat(document.getElementById('sigma_y').value);
+        const txy = parseFloat(document.getElementById('tau_xy').value);
+
+        // Update Text Labels
+        inputs.forEach(id => document.getElementById(`val_${id}`).innerText = document.getElementById(id).value);
+
+        // Calculations
+        const center = (sx + sy) / 2;
+        const radius = Math.sqrt(Math.pow((sx - sy) / 2, 2) + Math.pow(txy, 2));
+        const s1 = center + radius;
+        const s2 = center - radius;
+        const tMax = radius;
+        const thetaP = 0.5 * Math.atan2(2 * txy, sx - sy) * (180 / Math.PI);
+
+        // Update Results Area
+        document.getElementById('results').innerHTML = `
+            <strong>Results:</strong><br>
+            Sigma 1: ${s1.toFixed(2)} | Sigma 2: ${s2.toFixed(2)} | Max Shear: ${tMax.toFixed(2)}<br>
+            Principal Angle: ${thetaP.toFixed(2)}°
+        `;
+
+        // Clear and Draw
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Axes
+        ctx.strokeStyle = '#ccc';
+        ctx.beginPath();
+        ctx.moveTo(0, centerY); ctx.lineTo(600, centerY); // X axis
+        ctx.moveTo(centerX, 0); ctx.lineTo(centerX, 600); // Y axis
+        ctx.stroke();
+
+        // Draw Circle
+        ctx.beginPath();
+        ctx.arc(centerX + (center * scale), centerY, radius * scale, 0, 2 * Math.PI);
+        ctx.strokeStyle = 'blue';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Helper function for drawing points
+        function drawPoint(x, y, color, label) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(centerX + (x * scale), centerY - (y * scale), 5, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+
+        // Plot Points
+        drawPoint(sx, txy, 'orange', 'Sx');
+        drawPoint(sy, -txy, 'white', 'Sy'); // Using inverse for Sy point as per standard convention
+        drawPoint(s1, 0, 'blue', 'S1');
+        drawPoint(s2, 0, 'blue', 'S2');
+        drawPoint(center, tMax, 'purple', 'TauMax');
+        drawPoint(center, -tMax, 'purple', 'TauMin');
+        drawPoint(center, 0, 'red', 'Center');
+    }
+
+    // Event Listeners
+    inputs.forEach(id => document.getElementById(id).addEventListener('input', draw));
+
+    // Initial draw
+    draw();
+</script>
+</body>
+</html>
